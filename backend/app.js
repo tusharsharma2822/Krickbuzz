@@ -5,7 +5,8 @@ import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import { env } from "./config/env.js";
 import healthRoutes from "./routes/health.routes.js";
-import { notFound, errorHandler} from "./middleware/error.middleware.js";
+import authRoutes from "./routes/auth.routes.js";
+import * as errorMiddleware from "./middleware/error.middleware.js";
 
 const app = express();
 
@@ -18,18 +19,6 @@ app.use(helmet());
 app.use(cors({
         origin: env.CLIENT_URL,
         credentials: true,
-        methods: [
-            "GET",
-            "POST",
-            "PUT",
-            "PATCH",
-            "DELETE",
-            "OPTIONS"
-        ],
-        allowedHeaders: [
-            "Content-Type",
-            "Authorization"
-        ]
     })
 );
 
@@ -38,7 +27,8 @@ app.get("/", (req,res) => {
 })
 
 app.use("/health", healthRoutes);
-app.use(notFound);
-app.use(errorHandler);
+app.use("/auth", authRoutes);
+app.use(errorMiddleware.notFound);
+app.use(errorMiddleware.errorHandler);
 
 export default app;
