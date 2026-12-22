@@ -6,6 +6,7 @@ import helmet from "helmet";
 import { env } from "./config/env.js";
 import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./routes/auth.routes.js";
+import matchRoutes from "./routes/match.routes.js";
 import * as errorMiddleware from "./middleware/error.middleware.js";
 
 const app = express();
@@ -28,6 +29,8 @@ app.get("/", (req,res) => {
 
 app.use("/health", healthRoutes);
 app.use("/auth", authRoutes);
+app.use("/matches", matchRoutes);
+
 app.use(errorMiddleware.notFound);
 app.use(errorMiddleware.errorHandler);
 

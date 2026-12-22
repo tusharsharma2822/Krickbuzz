@@ -5,6 +5,11 @@ import app from "./app.js";
 import { connectDatabase } from "./config/db.js";
 import { connectRedis } from "./config/redis.js";
 
+import Match from "./models/match.model.js";
+import Ball from "./models/ball.model.js";
+
+import * as demoService from "./services/demo.service.js";
+
 import User from "./models/user.model.js";
 
 const port = Number(process.env.PORT || 5000);
@@ -20,6 +25,12 @@ const startServer = async () => {
         await User.createIndexes();
 
         await connectRedis();
+
+        await Match.createIndexes();
+
+        await Ball.createIndexes();
+
+        await demoService.initializeDemoMatch();
 
         server.listen(port, () => {
 
