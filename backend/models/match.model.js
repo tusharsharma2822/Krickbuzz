@@ -54,6 +54,26 @@ const inningsSchema = new mongoose.Schema({
     completed: {
         type: Boolean,
         default: false
+    },
+
+    strikerIndex: {
+        type: Number,
+        default: 0
+    },
+
+    nonStrikerIndex: {
+        type: Number,
+        default: 1
+    },
+
+    nextBatterIndex: {
+        type: Number,
+        default: 2
+    },
+
+    freeHit: {
+        type: Boolean,
+        default: false
     }
 
 }, { _id: false });

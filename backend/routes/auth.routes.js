@@ -1,5 +1,5 @@
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 
 import * as authController from "../controllers/auth.controller.js";
 import * as authValidator from "../validators/auth.validator.js";

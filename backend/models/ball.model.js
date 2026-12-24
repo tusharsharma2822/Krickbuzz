@@ -89,6 +89,36 @@ const ballSchema = new mongoose.Schema({
     commentary: {
         type: String,
         default: null
+    },
+
+    overs: {
+        type: String,
+        default: "0.0"
+    },
+
+    runRate: {
+        type: Number,
+        default: 0
+    },
+
+    inningsCompleted: {
+        type: Boolean,
+        default: false
+    },
+
+    matchCompleted: {
+        type: Boolean,
+        default: false
+    },
+
+    freeHit: {
+        type: Boolean,
+        default: false
+    },
+
+    matchState: {
+        type: mongoose.Schema.Types.Mixed,
+        default: null
     }
 
 }, {

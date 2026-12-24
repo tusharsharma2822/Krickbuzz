@@ -92,6 +92,7 @@ export const getMatchBalls = async (
 
     })
         .sort({ seq: 1 })
+        .select("-matchState")
         .lean();
 
     return balls.map((ball) => ({
