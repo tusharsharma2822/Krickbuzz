@@ -14,7 +14,7 @@ describe("Phase 3 - Backend Foundation", () => {
     it("should return HTTP 200", async () => {
 
         const res = await request(app)
-            .get("/api/health");
+            .get("/health");
 
         expect(res.status).toBe(200);
 
@@ -23,7 +23,7 @@ describe("Phase 3 - Backend Foundation", () => {
     it("should return exact health API contract", async () => {
 
         const res = await request(app)
-            .get("/api/health");
+            .get("/health");
 
         expect(res.body).toEqual({
             status: "ok"
@@ -34,7 +34,7 @@ describe("Phase 3 - Backend Foundation", () => {
     it("should return JSON content type", async () => {
 
         const res = await request(app)
-            .get("/api/health");
+            .get("/health");
 
         expect(res.headers["content-type"])
             .toMatch(/application\/json/);
@@ -53,7 +53,7 @@ describe("Phase 3 - Backend Foundation", () => {
     it("should include Helmet security headers", async () => {
 
         const res = await request(app)
-            .get("/api/health");
+            .get("/health");
 
         expect(res.headers["x-content-type-options"])
             .toBe("nosniff");
@@ -63,7 +63,7 @@ describe("Phase 3 - Backend Foundation", () => {
     it("should hide Express framework information", async () => {
 
         const res = await request(app)
-            .get("/api/health");
+            .get("/health");
 
         expect(res.headers["x-powered-by"])
             .toBeUndefined();
@@ -75,7 +75,7 @@ describe("Phase 3 - Backend Foundation", () => {
         const origin = env.CLIENT_URL;
 
         const res = await request(app)
-            .get("/api/health")
+            .get("/health")
             .set("Origin", origin);
 
         expect(res.status).toBe(200);
@@ -89,7 +89,7 @@ describe("Phase 3 - Backend Foundation", () => {
     it("should reject malformed JSON", async () => {
 
         const res = await request(app)
-            .post("/api/health")
+            .post("/health")
             .set("Content-Type", "application/json")
             .send('{"invalid":');
 
