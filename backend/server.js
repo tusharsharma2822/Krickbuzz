@@ -1,4 +1,3 @@
-
 import "dotenv/config";
 import http from "node:http";
 
@@ -10,16 +9,26 @@ import * as redis from "./config/redis.js";
 import User from "./models/user.model.js";
 import Match from "./models/match.model.js";
 import Ball from "./models/ball.model.js";
+import Prediction from "./models/prediction.model.js";
 
-import * as demoService from "./services/demo.service.js";
+import * as demoService
+    from "./services/demo.service.js";
 
-import * as simulatorWorker from "./workers/simulator.worker.js";
+import * as simulatorWorker
+    from "./workers/simulator.worker.js";
 
-import * as websocketServer from "./websocket/websocket.server.js";
+import * as predictionRecoveryWorker
+    from "./workers/predictionRecovery.worker.js";
+
+import * as websocketServer
+    from "./websocket/websocket.server.js";
 
 const PORT = Number(
     process.env.PORT || 4000
 );
+
+const DEMO_MATCH_ID =
+    process.env.DEMO_MATCH_ID || "demo";
 
 const server = http.createServer(app);
 
@@ -29,15 +38,9 @@ const startServer = async () => {
 
     try {
 
-        // Connect MongoDB
-
         await database.connectDatabase();
 
-        // Connect Redis
-
         await redis.connectRedis();
-
-        // Initialize indexes
 
         await User.createIndexes();
 
@@ -45,51 +48,48 @@ const startServer = async () => {
 
         await Ball.createIndexes();
 
-        // Initialize demo match
+        await Prediction.createIndexes();
 
         await demoService.initializeDemoMatch();
-
-        // Initialize WebSocket
 
         websocketServer.initializeWebSocket(
             server
         );
 
-        // Start HTTP Server
-
         server.listen(PORT, () => {
 
             console.log(
-
                 `Server running on port ${PORT}`
             );
 
             console.log(
-
                 `WebSocket running on ws://localhost:${PORT}/ws`
             );
 
-            // Start continuous simulator
-
             simulatorWorker.startSimulator(
 
-                process.env.DEMO_MATCH_ID ||
-                "demo",
+                DEMO_MATCH_ID,
 
                 Number(
-
                     process.env.BALL_INTERVAL_MS ||
                     2500
                 )
+            );
+
+            predictionRecoveryWorker
+                .startPredictionRecovery(
+                    DEMO_MATCH_ID
+                );
+
+            console.log(
+                "Prediction recovery worker started"
             );
         });
 
     } catch (error) {
 
         console.error(
-
             "Server startup failed:",
-
             error.message
         );
 
@@ -100,9 +100,7 @@ const startServer = async () => {
 server.on("error", (error) => {
 
     console.error(
-
         "Server error:",
-
         error.message
     );
 
@@ -117,28 +115,22 @@ const shutdown = async () => {
 
     shuttingDown = true;
 
-    console.log(
-        "Shutting down server..."
-    );
+    console.log("Shutting down server...");
 
     try {
 
-        // Stop new ball generation
+        await predictionRecoveryWorker
+            .stopPredictionRecovery();
 
         await simulatorWorker.stopSimulator();
 
-        // Close WebSocket clients
-
         await websocketServer.closeWebSocket();
-
-        // Close HTTP server
 
         await new Promise((resolve, reject) => {
 
             server.close((error) => {
 
                 if (error) {
-
                     return reject(error);
                 }
 
@@ -146,11 +138,7 @@ const shutdown = async () => {
             });
         });
 
-        // Disconnect Redis
-
         await redis.disconnectRedis();
-
-        // Disconnect MongoDB
 
         await database.disconnectDatabase();
 
@@ -163,9 +151,7 @@ const shutdown = async () => {
     } catch (error) {
 
         console.error(
-
             "Shutdown failed:",
-
             error.message
         );
 

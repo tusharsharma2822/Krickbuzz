@@ -16,6 +16,7 @@ import app from "../../app.js";
 import Match from "../../models/match.model.js";
 import Ball from "../../models/ball.model.js";
 import User from "../../models/user.model.js";
+import Prediction from "../../models/prediction.model.js";
 
 import * as demoService from "../../services/demo.service.js";
 import * as simulationService from "../../services/simulation.service.js";
@@ -46,6 +47,8 @@ beforeAll(async () => {
             "Unsafe test database configuration"
         );
     }
+
+    await Prediction.createIndexes();
 
     await User.deleteMany({});
 
@@ -94,6 +97,8 @@ beforeEach(async () => {
 
     await demoService.initializeDemoMatch();
 
+    await Prediction.deleteMany({});
+
 });
 
 
@@ -116,6 +121,8 @@ afterAll(async () => {
             await Match.deleteMany({});
 
             await User.deleteMany({});
+
+            await Prediction.deleteMany({});
         }
 
     } finally {

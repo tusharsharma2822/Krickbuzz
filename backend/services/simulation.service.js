@@ -9,8 +9,8 @@ import * as scoring from "../utils/scoring.js";
 import * as deliveryUtils from "../utils/delivery.js";
 import * as matchLifecycle from "../utils/matchLifecycle.js";
 import * as realtimeService from "./realtime.service.js";
-
-const activeMatches = new Set();
+import * as matchLock from "../utils/matchLock.js";
+import * as predictionWorker from "../workers/prediction.worker.js";
 
 const recoverMatchState = async (match) => {
 
@@ -326,25 +326,34 @@ export const simulateBall = async (
     customDelivery = null
 ) => {
 
-    if (activeMatches.has(matchId)) {
+    return matchLock.withMatchLock(
 
-        throw new ApiError(
-            409,
-            "Simulation already in progress"
-        );
-    }
+        matchId,
 
-    activeMatches.add(matchId);
+        async () => {
 
-    try {
+            const ball = await simulateDelivery(
+                matchId,
+                customDelivery
+            );
 
-        return await simulateDelivery(
-            matchId,
-            customDelivery
-        );
+            try {
 
-    } finally {
+                await predictionWorker.processBall(
+                    ball
+                );
 
-        activeMatches.delete(matchId);
-    }
+            } catch (error) {
+
+                console.error(
+
+                    "Prediction settlement failed:",
+
+                    error.message
+                );
+            }
+
+            return ball;
+        }
+    );
 };
