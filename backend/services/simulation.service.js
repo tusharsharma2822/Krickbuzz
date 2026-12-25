@@ -8,6 +8,7 @@ import { teams } from "../config/players.js";
 import * as scoring from "../utils/scoring.js";
 import * as deliveryUtils from "../utils/delivery.js";
 import * as matchLifecycle from "../utils/matchLifecycle.js";
+import * as realtimeService from "./realtime.service.js";
 
 const activeMatches = new Set();
 
@@ -306,12 +307,18 @@ const simulateDelivery = async (
 
     delete ballData.matchState;
 
-    return {
+    const ballEvent = {
 
         ...ballData,
 
         type: "ball"
     };
+
+    // Broadcast only after persistence.
+
+    realtimeService.publishBall(ballEvent);
+
+    return ballEvent;
 };
 
 export const simulateBall = async (

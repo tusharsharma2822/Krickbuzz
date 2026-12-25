@@ -1,3 +1,4 @@
+
 import "dotenv/config";
 import http from "node:http";
 
@@ -11,44 +12,74 @@ import Match from "./models/match.model.js";
 import Ball from "./models/ball.model.js";
 
 import * as demoService from "./services/demo.service.js";
+
 import * as simulatorWorker from "./workers/simulator.worker.js";
 
-const PORT = Number(process.env.PORT || 4000);
+import * as websocketServer from "./websocket/websocket.server.js";
+
+const PORT = Number(
+    process.env.PORT || 4000
+);
 
 const server = http.createServer(app);
+
+let shuttingDown = false;
 
 const startServer = async () => {
 
     try {
 
-        // MongoDB Connection
+        // Connect MongoDB
+
         await database.connectDatabase();
 
-        // Redis Connection
+        // Connect Redis
+
         await redis.connectRedis();
 
-        // Initialize Database Indexes
+        // Initialize indexes
+
         await User.createIndexes();
+
         await Match.createIndexes();
+
         await Ball.createIndexes();
 
-        // Initialize Demo Match
+        // Initialize demo match
+
         await demoService.initializeDemoMatch();
 
+        // Initialize WebSocket
+
+        websocketServer.initializeWebSocket(
+            server
+        );
+
         // Start HTTP Server
+
         server.listen(PORT, () => {
 
             console.log(
+
                 `Server running on port ${PORT}`
             );
 
-            // Start Always-Live Simulator
+            console.log(
+
+                `WebSocket running on ws://localhost:${PORT}/ws`
+            );
+
+            // Start continuous simulator
+
             simulatorWorker.startSimulator(
 
-                process.env.DEMO_MATCH_ID || "demo",
+                process.env.DEMO_MATCH_ID ||
+                "demo",
 
                 Number(
-                    process.env.BALL_INTERVAL_MS || 2500
+
+                    process.env.BALL_INTERVAL_MS ||
+                    2500
                 )
             );
         });
@@ -56,7 +87,9 @@ const startServer = async () => {
     } catch (error) {
 
         console.error(
+
             "Server startup failed:",
+
             error.message
         );
 
@@ -67,27 +100,45 @@ const startServer = async () => {
 server.on("error", (error) => {
 
     console.error(
+
         "Server error:",
+
         error.message
     );
 
     process.exit(1);
 });
 
-// Graceful Shutdown
 const shutdown = async () => {
 
-    console.log("Shutting down server...");
+    if (shuttingDown) {
+        return;
+    }
+
+    shuttingDown = true;
+
+    console.log(
+        "Shutting down server..."
+    );
 
     try {
 
+        // Stop new ball generation
+
         await simulatorWorker.stopSimulator();
+
+        // Close WebSocket clients
+
+        await websocketServer.closeWebSocket();
+
+        // Close HTTP server
 
         await new Promise((resolve, reject) => {
 
             server.close((error) => {
 
                 if (error) {
+
                     return reject(error);
                 }
 
@@ -95,18 +146,26 @@ const shutdown = async () => {
             });
         });
 
+        // Disconnect Redis
+
         await redis.disconnectRedis();
+
+        // Disconnect MongoDB
 
         await database.disconnectDatabase();
 
-        console.log("Server stopped successfully");
+        console.log(
+            "Server stopped successfully"
+        );
 
         process.exit(0);
 
     } catch (error) {
 
         console.error(
+
             "Shutdown failed:",
+
             error.message
         );
 
@@ -115,6 +174,7 @@ const shutdown = async () => {
 };
 
 process.once("SIGINT", shutdown);
+
 process.once("SIGTERM", shutdown);
 
 startServer();
