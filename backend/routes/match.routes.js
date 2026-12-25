@@ -4,31 +4,46 @@ import * as matchController from "../controllers/match.controller.js";
 import * as simulationController from "../controllers/simulation.controller.js";
 import * as predictionController from "../controllers/prediction.controller.js";
 import * as leaderboardController from "../controllers/leaderboard.controller.js";
+import * as chatController from "../controllers/chat.controller.js";
 import * as authMiddleware from "../middleware/auth.middleware.js";
 import * as validateMiddleware from "../middleware/validate.middleware.js";
+import * as chatRateLimitMiddleware from "../middleware/chatRateLimit.middleware.js";
 import * as predictionValidator from "../validators/prediction.validator.js";
+import * as chatValidator from "../validators/chat.validator.js";
 
 const router = Router();
 
+// Match APIs
+
 router.get(
-    "/",    matchController.getMatches
+    "/",
+    matchController.getMatches
 );
 
 router.get(
-    "/:id/balls", matchController.getBalls
+    "/:id/balls",
+    matchController.getBalls
 );
 
 router.get(
-    "/:id", matchController.getMatch
+    "/:id",
+    matchController.getMatch
 );
 
 // Admin simulation
 
 router.post(
-    "/:id/simulate", authMiddleware.authenticate, authMiddleware.authorize("admin"), simulationController.simulate
+
+    "/:id/simulate",
+
+    authMiddleware.authenticate,
+
+    authMiddleware.authorize("admin"),
+
+    simulationController.simulate
 );
 
-// Submit prediction
+// Predictions
 
 router.post(
 
@@ -45,8 +60,6 @@ router.post(
     predictionController.submitPrediction
 );
 
-// Get fan predictions
-
 router.get(
 
     "/:id/predictions/me",
@@ -58,13 +71,41 @@ router.get(
     predictionController.getMyPredictions
 );
 
-// Public leaderboard
+// Leaderboard
 
 router.get(
 
     "/:id/leaderboard",
 
     leaderboardController.getLeaderboard
+);
+
+// Live chat
+
+router.post(
+
+    "/:id/chat",
+
+    authMiddleware.authenticate,
+
+    authMiddleware.authorize("fan"),
+
+    validateMiddleware.validate(
+        chatValidator.chatSchema
+    ),
+
+    chatRateLimitMiddleware.chatRateLimit,
+
+    chatController.sendMessage
+);
+
+// Chat history
+
+router.get(
+
+    "/:id/chat",
+
+    chatController.getChatHistory
 );
 
 export default router;

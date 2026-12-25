@@ -10,18 +10,12 @@ import User from "./models/user.model.js";
 import Match from "./models/match.model.js";
 import Ball from "./models/ball.model.js";
 import Prediction from "./models/prediction.model.js";
+import Chat from "./models/chat.model.js";
 
-import * as demoService
-    from "./services/demo.service.js";
-
-import * as simulatorWorker
-    from "./workers/simulator.worker.js";
-
-import * as predictionRecoveryWorker
-    from "./workers/predictionRecovery.worker.js";
-
-import * as websocketServer
-    from "./websocket/websocket.server.js";
+import * as demoService from "./services/demo.service.js";
+import * as simulatorWorker from "./workers/simulator.worker.js";
+import * as predictionRecoveryWorker from "./workers/predictionRecovery.worker.js";
+import * as websocketServer from "./websocket/websocket.server.js";
 
 const PORT = Number(
     process.env.PORT || 4000
@@ -49,6 +43,8 @@ const startServer = async () => {
         await Ball.createIndexes();
 
         await Prediction.createIndexes();
+
+        await Chat.createIndexes();
 
         await demoService.initializeDemoMatch();
 

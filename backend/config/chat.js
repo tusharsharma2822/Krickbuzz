@@ -1,0 +1,15 @@
+export const CHAT_CONFIG = Object.freeze({
+
+    MAX_MESSAGE_LENGTH: 500,
+
+    RATE_LIMIT: 5,
+
+    RATE_WINDOW_SECONDS: 10,
+
+    DEFAULT_HISTORY_LIMIT: 50,
+
+    MAX_HISTORY_LIMIT: 100,
+
+    MODERATION_TIMEOUT_MS: 20000
+
+});
