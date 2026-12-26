@@ -21,6 +21,7 @@ import Prediction from "../../models/prediction.model.js";
 import * as demoService from "../../services/demo.service.js";
 import * as simulationService from "../../services/simulation.service.js";
 import * as jwtUtils from "../../utils/jwt.js";
+import * as redis from "../../config/redis.js";
 
 const TEST_DB_URI =
     "mongodb://127.0.0.1:27017/krikbuzz_simulation_test";
@@ -38,6 +39,8 @@ let fanToken;
 beforeAll(async () => {
 
     await mongoose.connect(TEST_DB_URI);
+
+    await redis.connectRedis();
 
     if (
         mongoose.connection.name !==
@@ -123,6 +126,8 @@ afterAll(async () => {
             await User.deleteMany({});
 
             await Prediction.deleteMany({});
+
+            await redis.disconnectRedis();
         }
 
     } finally {

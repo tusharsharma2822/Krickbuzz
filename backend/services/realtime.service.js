@@ -1,21 +1,32 @@
-import * as roomManager from "../websocket/roomManager.js";
+import * as pubsubService from "./pubsub.service.js";
 
-export const publishBall = (ball) => {
-    return roomManager.broadcastToRoom(
+export const publishBall = async (ball) => {
+
+    return pubsubService.publishMatchEvent(
+
         ball.matchId,
+
         {
+
             ...ball,
+
             type: "ball"
         }
     );
 };
 
-export const publishEvent = (
+export const publishEvent = async (
+
     matchId,
+
     event
+
 ) => {
-    return roomManager.broadcastToRoom(
+
+    return pubsubService.publishMatchEvent(
+
         matchId,
+
         event
     );
 };

@@ -1,5 +1,6 @@
 import * as geminiConfig from "../config/gemini.js";
 import * as aiConfig from "../config/ai.js";
+import * as aiRateLimitService from "./aiRateLimit.service.js";
 
 export const generateText = async (prompt) => {
 
@@ -7,15 +8,28 @@ export const generateText = async (prompt) => {
 
     try {
 
+        const allowed =
+            await aiRateLimitService.acquireAIQuota();
+
+        if (!allowed) {
+
+            throw new Error(
+
+                "Shared Gemini quota temporarily exhausted"
+            );
+        }
+
         const client =
             geminiConfig.getGeminiClient();
 
         const timeout = new Promise(
+
             (_, reject) => {
 
                 timer = setTimeout(() => {
 
                     reject(
+
                         new Error("AI request timed out")
                     );
 
@@ -30,7 +44,6 @@ export const generateText = async (prompt) => {
                 model: geminiConfig.getGeminiModel(),
 
                 contents: prompt
-
             }),
 
             timeout
@@ -38,9 +51,7 @@ export const generateText = async (prompt) => {
 
         if (!response.text?.trim()) {
 
-            throw new Error(
-                "Empty AI response"
-            );
+            throw new Error("Empty AI response");
         }
 
         return response.text.trim();

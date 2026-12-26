@@ -1,13 +1,14 @@
 import "dotenv/config";
 import http from "http";
 import app from "./app.js";
-
 import { env } from "./config/env.js";
 
 import * as database from "./config/db.js";
 import * as redis from "./config/redis.js";
+import * as clusterConfig from "./config/cluster.js";
 
 // Models
+
 import User from "./models/user.model.js";
 import Match from "./models/match.model.js";
 import Ball from "./models/ball.model.js";
@@ -15,35 +16,36 @@ import Prediction from "./models/prediction.model.js";
 import Chat from "./models/chat.model.js";
 
 // Services
+
 import * as demoService from "./services/demo.service.js";
+import * as pubsubService from "./services/pubsub.service.js";
 
 // WebSocket
+
 import * as websocketServer from "./websocket/websocket.server.js";
 
 // Workers
+
 import * as simulatorWorker from "./workers/simulator.worker.js";
 import * as predictionRecoveryWorker from "./workers/predictionRecovery.worker.js";
 import * as commentaryWorker from "./workers/commentary.worker.js";
 
-// HTTP Server
 const server = http.createServer(app);
+
+const cluster =
+    clusterConfig.CLUSTER_CONFIG;
 
 let isShuttingDown = false;
 
 // Start Server
+
 const startServer = async () => {
 
     try {
 
-        // Connect MongoDB
-
         await database.connectDatabase();
 
-        // Connect Redis
-
         await redis.connectRedis();
-
-        // Create Database Indexes
 
         await Promise.all([
 
@@ -56,56 +58,66 @@ const startServer = async () => {
             Prediction.createIndexes(),
 
             Chat.createIndexes()
-
         ]);
 
         console.log("Database indexes created");
 
-        // Initialize Demo Match
-
         await demoService.initializeDemoMatch();
-
-        console.log("Demo match initialized");
-
-        // Initialize WebSocket Server
 
         websocketServer.initializeWebSocket(server);
 
-        // Start HTTP Server
+        await pubsubService.initializePubSub();
 
         server.listen(env.PORT, () => {
 
             console.log(
+
                 `Server running on port ${env.PORT}`
             );
 
             console.log(
+
+                `Instance: ${cluster.INSTANCE_ID}`
+            );
+
+            console.log(
+
                 `Environment: ${env.NODE_ENV}`
             );
 
-            // Start Ball Simulator
+            if (cluster.ENABLE_BACKGROUND_WORKERS) {
 
-            simulatorWorker.startSimulator(
+                console.log(
 
-                env.DEMO_MATCH_ID,
+                    "Background workers: ENABLED"
+                );
 
-                env.BALL_INTERVAL_MS
-            );
+                simulatorWorker.startSimulator(
 
-            // Start Prediction Recovery Worker
+                    env.DEMO_MATCH_ID,
 
-            predictionRecoveryWorker.startPredictionRecovery(
+                    env.BALL_INTERVAL_MS
+                );
 
-                env.DEMO_MATCH_ID
-            );
+                predictionRecoveryWorker
+                    .startPredictionRecovery(
 
-            // Phase 10: Start AI Commentary Worker
+                        env.DEMO_MATCH_ID
+                    );
 
-            commentaryWorker.startCommentaryWorker(
+                commentaryWorker
+                    .startCommentaryWorker(
 
-                env.DEMO_MATCH_ID
-            );
+                        env.DEMO_MATCH_ID
+                    );
 
+            } else {
+
+                console.log(
+
+                    "Background workers: DISABLED"
+                );
+            }
         });
 
     } catch (error) {
@@ -133,36 +145,32 @@ const shutdown = async (signal) => {
     isShuttingDown = true;
 
     console.log(
+
         `${signal} received. Shutting down...`
     );
 
     try {
 
-        // Stop Ball Simulator
+        if (cluster.ENABLE_BACKGROUND_WORKERS) {
 
-        await simulatorWorker.stopSimulator();
+            await simulatorWorker.stopSimulator();
 
-        // Stop Prediction Recovery Worker
+            await predictionRecoveryWorker
+                .stopPredictionRecovery();
 
-        await predictionRecoveryWorker
-            .stopPredictionRecovery();
+            await commentaryWorker
+                .stopCommentaryWorker();
+        }
 
-        // Phase 10: Stop AI Commentary Worker
-
-        await commentaryWorker
-            .stopCommentaryWorker();
-
-        // Close WebSocket Server
+        await pubsubService.closePubSub();
 
         await websocketServer.closeWebSocket();
-
-        // Close HTTP Server
 
         if (server.listening) {
 
             await new Promise((resolve, reject) => {
 
-                server.close((error) => {
+                server.close(error => {
 
                     if (error) {
 
@@ -176,11 +184,7 @@ const shutdown = async (signal) => {
             });
         }
 
-        // Disconnect Redis
-
         await redis.disconnectRedis();
-
-        // Disconnect MongoDB
 
         await database.disconnectDatabase();
 
@@ -201,8 +205,6 @@ const shutdown = async (signal) => {
     }
 };
 
-// Process Events
-
 process.on("SIGINT", () => {
 
     void shutdown("SIGINT");
@@ -212,7 +214,5 @@ process.on("SIGTERM", () => {
 
     void shutdown("SIGTERM");
 });
-
-// Start Application
 
 startServer();

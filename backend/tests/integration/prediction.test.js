@@ -35,6 +35,9 @@ import * as simulationService
 import * as leaderboardService
     from "../../services/leaderboard.service.js";
 
+import * as redis
+    from "../../config/redis.js";
+
 const TEST_DB_URI =
     "mongodb://127.0.0.1:27017/krikbuzz_prediction_test";
 
@@ -92,6 +95,8 @@ const completeOver = async (
 beforeAll(async () => {
 
     await mongoose.connect(TEST_DB_URI);
+
+    await redis.connectRedis();
 
     if (
 
@@ -192,6 +197,8 @@ afterAll(async () => {
             await Match.deleteMany({});
 
             await User.deleteMany({});
+
+            await redis.disconnectRedis();
         }
 
     } finally {

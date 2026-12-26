@@ -28,6 +28,10 @@ import app from "../../app.js";
 import Match from "../../models/match.model.js";
 import Ball from "../../models/ball.model.js";
 
+import * as redis from "../../config/redis.js";
+
+import * as pubsubService from "../../services/pubsub.service.js";
+
 import * as demoService from "../../services/demo.service.js";
 
 import * as simulationService from "../../services/simulation.service.js";
@@ -134,6 +138,10 @@ beforeAll(async () => {
 
     await mongoose.connect(TEST_DB_URI);
 
+    await redis.connectRedis();
+
+    await pubsubService.initializePubSub();
+
     if (
 
         mongoose.connection.name !==
@@ -205,6 +213,10 @@ afterAll(async () => {
     try {
 
         await websocketServer.closeWebSocket();
+
+        await pubsubService.closePubSub();
+
+        await redis.disconnectRedis();
 
         if (server?.listening) {
 
