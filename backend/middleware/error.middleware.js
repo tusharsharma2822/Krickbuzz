@@ -1,97 +1,188 @@
+
+import { ZodError } from "zod";
+
 import ApiError from "../utils/ApiError.js";
+
 import { env } from "../config/env.js";
 
 export const notFound = (req, res, next) => {
+
     next(
+
         new ApiError(
-            404, `Route not found: ${req.method} ${req.originalUrl}`
+
+            404,
+
+            "Route not found"
         )
     );
 };
 
-export const errorHandler = (error, req, res, next) => {
+export const errorHandler = (
+
+    error,
+
+    req,
+
+    res,
+
+    next
+
+) => {
+
     if (res.headersSent) {
+
         return next(error);
     }
 
-    let statusCode = error.statusCode || error.status || 500;
+    let statusCode = error.statusCode || 500;
 
-    let message = error.message || "Internal Server Error";
+    let message = error.message ||
+        "Internal server error";
 
     let errors = error.errors || [];
 
-    //MongoDB duplicate key error
-    if (error.code === 11000) {
-        statusCode = 409;
-        message = "Resource already exists";
-        errors = [];
-    }
+    // Zod validation errors
 
-    //MongoDB Validation error
-    if (error.name === "ValidationError") {
+    if (error instanceof ZodError) {
+
         statusCode = 400;
-        message = "Validation Failed";
-        errors = Object.values(error.errors).map((item) => item.message);
-    }
 
-    //Invalid MongoDB ObjectID
-    if (error.name === "CastError") {
-        statusCode = 400;
-        message = "Invalid resource identifier";
-        errors = [];
-    }
+        message = "Validation failed";
 
-    //Zod Validation Error
-    if (error.name === "ZodError") {
-        statusCode = 400;
-        message = "Request Validation Failed";
+        errors = error.issues.map(issue => ({
 
-        errors = error.issues.map((issue) => ({
             field: issue.path.join("."),
+
             message: issue.message
         }));
     }
 
-    //JWT errors
-    if (error.name === "JsonWebTokenError") {
+    // MongoDB duplicate key
 
-        statusCode = 401;
-        message = "Invalid authentication token";
+    else if (error.code === 11000) {
+
+        statusCode = 409;
+
+        message = "Resource already exists";
+
+        errors = [];
     }
 
-    if (error.name === "TokenExpiredError") {
+    // MongoDB validation errors
+
+    else if (
+
+        error.name === "ValidationError" ||
+
+        error.name === "CastError"
+
+    ) {
+
+        statusCode = 400;
+
+        message = "Invalid request data";
+
+        errors = [];
+    }
+
+    // JWT errors
+
+    else if (
+
+        error.name === "JsonWebTokenError" ||
+
+        error.name === "TokenExpiredError" ||
+
+        error.name === "NotBeforeError"
+
+    ) {
 
         statusCode = 401;
-        message = "Authentication token expired";
+
+        message = "Invalid or expired token";
+
+        errors = [];
+    }
+
+    // Invalid JSON request
+
+    else if (error.type === "entity.parse.failed") {
+
+        statusCode = 400;
+
+        message = "Invalid JSON request body";
+
+        errors = [];
+    }
+
+    // Request payload too large
+
+    else if (error.type === "entity.too.large") {
+
+        statusCode = 413;
+
+        message = "Request payload too large";
+
+        errors = [];
     }
 
     if (
+
         !Number.isInteger(statusCode) ||
+
         statusCode < 400 ||
+
         statusCode > 599
+
     ) {
+
         statusCode = 500;
     }
 
     if (statusCode >= 500) {
 
-        console.error("[API ERROR]", error);
+        console.error(
 
-        message = "Internal server error";
-        errors = [];
+            "[API ERROR]",
+
+            error.name,
+
+            error.message
+        );
+
+        if (env.NODE_ENV === "production") {
+
+            message = statusCode === 503
+
+                ? "Service temporarily unavailable"
+
+                : "Internal server error";
+
+            errors = [];
+        }
     }
 
     const response = {
+
         message
     };
 
-    if (Array.isArray(errors) && errors.length > 0) {
+    if (errors.length) {
+
         response.errors = errors;
     }
 
-    if (env.NODE_ENV === "development") {
+    if (
+
+        env.NODE_ENV === "development" &&
+
+        statusCode >= 500
+
+    ) {
+
         response.stack = error.stack;
     }
 
     return res.status(statusCode).json(response);
-}
+};

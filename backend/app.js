@@ -27,9 +27,15 @@ app.get("/", (req,res) => {
     res.send("Hello from the backend of the Krickbuzz");
 })
 
+// Legacy routes
 app.use("/health", healthRoutes);
 app.use("/auth", authRoutes);
 app.use("/matches", matchRoutes);
+
+// Assessment mandatory routes
+app.use("/api/health", healthRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/matches", matchRoutes);
 
 app.use(errorMiddleware.notFound);
 app.use(errorMiddleware.errorHandler);
