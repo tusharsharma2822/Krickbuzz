@@ -1,5 +1,20 @@
-import { Link, NavLink } from "react-router-dom";
-import { UserRound } from "lucide-react";
+import { useState } from "react";
+
+import {
+    Link,
+    NavLink,
+    useNavigate
+} from "react-router-dom";
+
+import {
+    UserRound,
+    LogOut,
+    ChevronDown
+} from "lucide-react";
+
+import toast from "react-hot-toast";
+
+import useAuth from "../../hooks/useAuth.js";
 
 const navigation = [
     { label: "Live Scores", path: "/" },
@@ -9,12 +24,33 @@ const navigation = [
 ];
 
 const Header = () => {
+    const navigate = useNavigate();
+
+    const {
+        user,
+        loading,
+        sessionError,
+        retrySession,
+        logout
+    } = useAuth();
+
+    const [menuOpen, setMenuOpen] = useState(false);
+
+    const handleLogout = () => {
+        logout();
+        setMenuOpen(false);
+
+        toast.success("Signed out successfully.");
+
+        navigate("/", { replace: true });
+    };
+
     return (
         <header className="bg-brand-700 text-white">
 
             <div className="mx-auto flex max-w-7xl
                 items-center justify-between
-                gap-4 px-4 py-4">
+                gap-3 px-4 py-4">
 
                 <Link
                     to="/"
@@ -39,7 +75,7 @@ const Header = () => {
                     className="hidden items-center
                         gap-6 md:flex"
                 >
-                    {navigation.map((item) => (
+                    {navigation.map(item => (
                         <NavLink
                             key={item.path}
                             to={item.path}
@@ -58,17 +94,126 @@ const Header = () => {
                     ))}
                 </nav>
 
-                <Link
-                    to="/login"
-                    className="flex items-center gap-2
-                        border border-white/40
-                        px-3 py-2 text-sm
-                        hover:bg-white/10"
-                >
-                    <UserRound size={17} />
+                {loading ? (
+                    <span className="text-xs
+                        text-emerald-100">
 
-                    <span>Sign in</span>
-                </Link>
+                        Checking session...
+                    </span>
+                ) : user ? (
+                    <div
+                        className="relative min-w-0"
+                        onKeyDown={event => {
+                            if (event.key === "Escape") {
+                                setMenuOpen(false);
+                            }
+                        }}
+                    >
+                        <button
+                            type="button"
+                            aria-label="Account menu"
+                            aria-expanded={menuOpen}
+                            aria-controls="account-panel"
+                            onClick={() =>
+                                setMenuOpen(previous => !previous)
+                            }
+                            className="flex max-w-40
+                                items-center gap-2
+                                border border-white/40
+                                px-2 py-2 text-sm"
+                        >
+                            <span className="flex h-7 w-7
+                                shrink-0 items-center
+                                justify-center rounded-full
+                                bg-white text-xs
+                                font-bold text-brand-700">
+
+                                {user.name?.charAt(0)
+                                    .toUpperCase() || "U"}
+                            </span>
+
+                            <span className="hidden truncate
+                                sm:block">
+
+                                {user.name}
+                            </span>
+
+                            <ChevronDown size={15} />
+                        </button>
+
+                        {menuOpen && (
+                            <div
+                                id="account-panel"
+                                className="absolute right-0
+                                    top-full z-[60] mt-2
+                                    w-56 border border-slate-200
+                                    bg-white text-slate-800
+                                    shadow-md"
+                            >
+                                <div className="border-b
+                                    border-slate-200 p-4">
+
+                                    <p className="truncate
+                                        text-sm font-bold">
+
+                                        {user.name}
+                                    </p>
+
+                                    <p className="mt-1
+                                        break-all text-xs
+                                        text-slate-500">
+
+                                        {user.email}
+                                    </p>
+
+                                    <p className="mt-2
+                                        text-xs capitalize
+                                        text-brand-700">
+
+                                        {user.role} account
+                                    </p>
+                                </div>
+
+                                <button
+                                    onClick={handleLogout}
+                                    className="flex w-full
+                                        items-center gap-2
+                                        px-4 py-3 text-sm
+                                        text-red-600
+                                        hover:bg-red-50"
+                                >
+                                    <LogOut size={16} />
+
+                                    Sign out
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                ) : (
+                    <div className="flex items-center gap-2">
+
+                        {sessionError && (
+                            <button
+                                onClick={retrySession}
+                                className="text-xs underline"
+                            >
+                                Retry session
+                            </button>
+                        )}
+
+                        <Link
+                            to="/login"
+                            className="flex items-center
+                                gap-2 border border-white/40
+                                px-3 py-2 text-sm
+                                hover:bg-white/10"
+                        >
+                            <UserRound size={17} />
+
+                            <span>Sign in</span>
+                        </Link>
+                    </div>
+                )}
             </div>
         </header>
     );

@@ -4,6 +4,7 @@ import MainLayout from "./layouts/MainLayout.jsx";
 
 import HomePage from "./pages/Homepage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
+import SignupPage from "./pages/SignupPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 
 import PredictionPanel from "./features/predictions/components/PredictionPanel.jsx";
@@ -39,6 +40,11 @@ const App = () => {
                 <Route
                     path="login"
                     element={<LoginPage />}
+                />
+
+                <Route
+                    path="signup"
+                    element={<SignupPage />}
                 />
 
             </Route>

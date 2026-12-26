@@ -14,6 +14,7 @@ import {
 
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
+import {AuthProvider} from "../context/AuthContext.jsx";
 
 import App from "../App.jsx";
 
@@ -71,7 +72,9 @@ const mockMatch = {
 const renderApp = (path = "/") => {
     return render(
         <MemoryRouter initialEntries={[path]}>
-            <App />
+            <AuthProvider>
+                <App />
+            </AuthProvider>
         </MemoryRouter>
     );
 };
@@ -327,7 +330,7 @@ describe("Phase 15 - Responsive Cricket UI", () => {
 
         expect(
             screen.getByRole("heading", {
-                name: "Sign in to Krikbuzz"
+               name: "Welcome back"
             })
         ).toBeInTheDocument();
     });
