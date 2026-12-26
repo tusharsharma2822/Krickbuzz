@@ -161,6 +161,7 @@ const HomePage = () => {
 
                     <PredictionPanel
                         match={match}
+                        balls={balls}
                         subscribe={subscribe}
                     />
 
