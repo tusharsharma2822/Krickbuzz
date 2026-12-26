@@ -1,91 +1,119 @@
 import "dotenv/config";
-import http from "node:http";
-
+import http from "http";
 import app from "./app.js";
+
+import { env } from "./config/env.js";
 
 import * as database from "./config/db.js";
 import * as redis from "./config/redis.js";
 
+// Models
 import User from "./models/user.model.js";
 import Match from "./models/match.model.js";
 import Ball from "./models/ball.model.js";
 import Prediction from "./models/prediction.model.js";
 import Chat from "./models/chat.model.js";
 
+// Services
 import * as demoService from "./services/demo.service.js";
-import * as simulatorWorker from "./workers/simulator.worker.js";
-import * as predictionRecoveryWorker from "./workers/predictionRecovery.worker.js";
+
+// WebSocket
 import * as websocketServer from "./websocket/websocket.server.js";
 
-const PORT = Number(
-    process.env.PORT || 4000
-);
+// Workers
+import * as simulatorWorker from "./workers/simulator.worker.js";
+import * as predictionRecoveryWorker from "./workers/predictionRecovery.worker.js";
+import * as commentaryWorker from "./workers/commentary.worker.js";
 
-const DEMO_MATCH_ID =
-    process.env.DEMO_MATCH_ID || "demo";
-
+// HTTP Server
 const server = http.createServer(app);
 
-let shuttingDown = false;
+let isShuttingDown = false;
 
+// Start Server
 const startServer = async () => {
 
     try {
 
+        // Connect MongoDB
+
         await database.connectDatabase();
+
+        // Connect Redis
 
         await redis.connectRedis();
 
-        await User.createIndexes();
+        // Create Database Indexes
 
-        await Match.createIndexes();
+        await Promise.all([
 
-        await Ball.createIndexes();
+            User.createIndexes(),
 
-        await Prediction.createIndexes();
+            Match.createIndexes(),
 
-        await Chat.createIndexes();
+            Ball.createIndexes(),
+
+            Prediction.createIndexes(),
+
+            Chat.createIndexes()
+
+        ]);
+
+        console.log("Database indexes created");
+
+        // Initialize Demo Match
 
         await demoService.initializeDemoMatch();
 
-        websocketServer.initializeWebSocket(
-            server
-        );
+        console.log("Demo match initialized");
 
-        server.listen(PORT, () => {
+        // Initialize WebSocket Server
+
+        websocketServer.initializeWebSocket(server);
+
+        // Start HTTP Server
+
+        server.listen(env.PORT, () => {
 
             console.log(
-                `Server running on port ${PORT}`
+                `Server running on port ${env.PORT}`
             );
 
             console.log(
-                `WebSocket running on ws://localhost:${PORT}/ws`
+                `Environment: ${env.NODE_ENV}`
             );
+
+            // Start Ball Simulator
 
             simulatorWorker.startSimulator(
 
-                DEMO_MATCH_ID,
+                env.DEMO_MATCH_ID,
 
-                Number(
-                    process.env.BALL_INTERVAL_MS ||
-                    2500
-                )
+                env.BALL_INTERVAL_MS
             );
 
-            predictionRecoveryWorker
-                .startPredictionRecovery(
-                    DEMO_MATCH_ID
-                );
+            // Start Prediction Recovery Worker
 
-            console.log(
-                "Prediction recovery worker started"
+            predictionRecoveryWorker.startPredictionRecovery(
+
+                env.DEMO_MATCH_ID
             );
+
+            // Phase 10: Start AI Commentary Worker
+
+            commentaryWorker.startCommentaryWorker(
+
+                env.DEMO_MATCH_ID
+            );
+
         });
 
     } catch (error) {
 
         console.error(
+
             "Server startup failed:",
+
             error.message
         );
 
@@ -93,61 +121,79 @@ const startServer = async () => {
     }
 };
 
-server.on("error", (error) => {
+// Graceful Shutdown
 
-    console.error(
-        "Server error:",
-        error.message
-    );
+const shutdown = async (signal) => {
 
-    process.exit(1);
-});
+    if (isShuttingDown) {
 
-const shutdown = async () => {
-
-    if (shuttingDown) {
         return;
     }
 
-    shuttingDown = true;
+    isShuttingDown = true;
 
-    console.log("Shutting down server...");
+    console.log(
+        `${signal} received. Shutting down...`
+    );
 
     try {
+
+        // Stop Ball Simulator
+
+        await simulatorWorker.stopSimulator();
+
+        // Stop Prediction Recovery Worker
 
         await predictionRecoveryWorker
             .stopPredictionRecovery();
 
-        await simulatorWorker.stopSimulator();
+        // Phase 10: Stop AI Commentary Worker
+
+        await commentaryWorker
+            .stopCommentaryWorker();
+
+        // Close WebSocket Server
 
         await websocketServer.closeWebSocket();
 
-        await new Promise((resolve, reject) => {
+        // Close HTTP Server
 
-            server.close((error) => {
+        if (server.listening) {
 
-                if (error) {
-                    return reject(error);
-                }
+            await new Promise((resolve, reject) => {
 
-                resolve();
+                server.close((error) => {
+
+                    if (error) {
+
+                        reject(error);
+
+                    } else {
+
+                        resolve();
+                    }
+                });
             });
-        });
+        }
+
+        // Disconnect Redis
 
         await redis.disconnectRedis();
 
+        // Disconnect MongoDB
+
         await database.disconnectDatabase();
 
-        console.log(
-            "Server stopped successfully"
-        );
+        console.log("Server shutdown completed");
 
         process.exit(0);
 
     } catch (error) {
 
         console.error(
+
             "Shutdown failed:",
+
             error.message
         );
 
@@ -155,8 +201,18 @@ const shutdown = async () => {
     }
 };
 
-process.once("SIGINT", shutdown);
+// Process Events
 
-process.once("SIGTERM", shutdown);
+process.on("SIGINT", () => {
+
+    void shutdown("SIGINT");
+});
+
+process.on("SIGTERM", () => {
+
+    void shutdown("SIGTERM");
+});
+
+// Start Application
 
 startServer();

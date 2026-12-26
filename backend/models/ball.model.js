@@ -91,6 +91,24 @@ const ballSchema = new mongoose.Schema({
         default: null
     },
 
+    commentaryStatus: {
+
+        type: String,
+
+        enum: ["pending", "completed"],
+
+        default: "pending"
+    },
+
+    commentarySource: {
+
+        type: String,
+
+        enum: ["ai", "fallback"],
+
+        default: null
+    },
+
     overs: {
         type: String,
         default: "0.0"
@@ -136,6 +154,15 @@ ballSchema.index({
     cycle: 1,
     innings: 1,
     over: 1
+});
+
+ballSchema.index({
+
+    matchId: 1,
+
+    commentaryStatus: 1,
+
+    seq: 1
 });
 
 const Ball = mongoose.model("Ball", ballSchema);
