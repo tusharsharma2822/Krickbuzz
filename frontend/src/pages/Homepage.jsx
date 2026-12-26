@@ -1,13 +1,10 @@
-import { useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import {
+    RefreshCw
+} from "lucide-react";
 
 import { env } from "../config/env.js";
 
-import * as matchService from "../services/match.service.js";
-import * as errorUtils from "../utils/error.js";
-
-import LoadingState from "../components/common/LoadingState.jsx";
-import ErrorState from "../components/common/ErrorState.jsx";
+import useLiveMatch from "../hooks/useLiveMatch.js";
 
 import Scoreboard from "../features/scoreboard/components/Scoreboard.jsx";
 import CommentaryPanel from "../features/commentary/components/CommentaryPanel.jsx";
@@ -16,121 +13,144 @@ import LeaderboardPanel from "../features/leaderboard/components/LeaderBoardPane
 import ChatPanel from "../features/chat/components/ChatPanel.jsx";
 import AskPanel from "../features/ask/components/AskPanel.jsx";
 
+import LoadingState from "../components/common/LoadingState.jsx";
+import ErrorState from "../components/common/ErrorState.jsx";
+
 const HomePage = () => {
-    const [match, setMatch] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
-    const [attempt, setAttempt] = useState(0);
+    const {
+        match,
+        balls,
+        loading,
+        refreshing,
+        error,
+        refresh,
+        retry
+    } = useLiveMatch(env.DEMO_MATCH_ID);
 
-    const refreshMatch = () => {
-        setAttempt((previous) => previous + 1);
-    };
+    if (loading) {
+        return (
+            <LoadingState
+                message="Loading live match..."
+            />
+        );
+    }
 
-    useEffect(() => {
-        const controller = new AbortController();
+    if (!match && error) {
+        return (
+            <ErrorState
+                message={error}
+                onRetry={retry}
+            />
+        );
+    }
 
-        const fetchMatch = async () => {
-            setLoading(true);
-            setError("");
-
-            try {
-                const data = await matchService.getMatch(
-                    env.DEMO_MATCH_ID,
-                    controller.signal
-                );
-
-                if (controller.signal.aborted) return;
-
-                if (!data) {
-                    throw new Error("Match data unavailable");
-                }
-
-                setMatch(data);
-            } catch (err) {
-                if (controller.signal.aborted) return;
-
-                setError(
-                    errorUtils.getErrorMessage(err)
-                );
-            } finally {
-                if (!controller.signal.aborted) {
-                    setLoading(false);
-                }
-            }
-        };
-
-        fetchMatch();
-
-        return () => controller.abort();
-    }, [attempt]);
+    if (!match) {
+        return (
+            <ErrorState
+                message="No match available."
+                onRetry={retry}
+            />
+        );
+    }
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-5">
 
-            <div className="flex items-center
-                justify-between gap-3">
+            <div className="flex flex-wrap
+                items-center justify-between
+                gap-3">
 
-                <h2 className="text-xl font-bold">
-                    Live Cricket Scores
-                </h2>
+                <div>
+                    <h1 className="text-2xl
+                        font-bold text-slate-900">
+
+                        Live Cricket Scores
+                    </h1>
+
+                    <p className="mt-1 text-xs
+                        text-slate-500">
+
+                        Match centre
+                    </p>
+                </div>
 
                 <button
-                    onClick={refreshMatch}
-                    disabled={loading}
-                    className="flex items-center gap-2
-                        border border-slate-300
+                    type="button"
+                    onClick={refresh}
+                    disabled={refreshing}
+                    aria-label="Refresh match"
+                    className="flex items-center
+                        gap-2 border
+                        border-slate-200
                         bg-white px-3 py-2
-                        text-xs font-medium"
+                        text-sm font-medium
+                        text-slate-700"
                 >
                     <RefreshCw
-                        size={15}
+                        size={16}
                         className={
-                            loading ? "animate-spin" : ""
+                            refreshing
+                                ? "animate-spin"
+                                : ""
                         }
                     />
 
-                    Refresh
+                    {refreshing
+                        ? "Refreshing..."
+                        : "Refresh"}
                 </button>
             </div>
 
-            <div className="grid items-start gap-4
+            {error && (
+                <div
+                    role="alert"
+                    className="border
+                        border-amber-200
+                        bg-amber-50 p-3
+                        text-sm text-amber-800"
+                >
+                    Refresh failed. Showing the last
+                    available match data.
+                    {" "}
+                    {error}
+                </div>
+            )}
+
+            <div className="grid min-w-0
+                grid-cols-1 gap-5
                 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
 
-                <div className="min-w-0 space-y-4">
+                <div className="min-w-0 space-y-5">
 
-                    {loading ? (
-                        <div className="border
-                            border-slate-200 bg-white">
+                    <Scoreboard
+                        match={match}
+                        balls={balls}
+                    />
 
-                            <LoadingState
-                                message="Loading live match..."
-                            />
-                        </div>
-                    ) : error ? (
-                        <div className="border
-                            border-slate-200 bg-white">
-
-                            <ErrorState
-                                message={error}
-                                onRetry={refreshMatch}
-                            />
-                        </div>
-                    ) : (
-                        <Scoreboard match={match} />
-                    )}
-
-                    <CommentaryPanel />
-
-                    <ChatPanel />
+                    <CommentaryPanel
+                        key={match.cycle}
+                        match={match}
+                        balls={balls}
+                    />
                 </div>
 
-                <aside className="min-w-0 space-y-4">
+                <aside className="min-w-0 space-y-5">
 
-                    <PredictionPanel />
+                    <PredictionPanel
+                        match={match}
+                    />
 
-                    <LeaderboardPanel />
+                    <LeaderboardPanel
+                        matchId={match.matchId}
+                    />
 
-                    <AskPanel />
+                    <AskPanel
+                        matchId={match.matchId}
+                    />
+
+                    <ChatPanel
+                        matchId={match.matchId}
+                    />
                 </aside>
             </div>
         </div>
