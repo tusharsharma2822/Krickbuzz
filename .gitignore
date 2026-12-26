@@ -2,12 +2,11 @@ node_modules/
 
 .env
 .env.*
-
 !.env.example
 
+coverage/
 dist/
 build/
-coverage/
 
 *.log
 
