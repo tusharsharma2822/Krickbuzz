@@ -1,6 +1,4 @@
-import {
-    RefreshCw
-} from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
 import { env } from "../config/env.js";
 
@@ -15,6 +13,7 @@ import AskPanel from "../features/ask/components/AskPanel.jsx";
 
 import LoadingState from "../components/common/LoadingState.jsx";
 import ErrorState from "../components/common/ErrorState.jsx";
+import ConnectionStatus from "../components/common/ConnectionStatus.jsx";
 
 const HomePage = () => {
     const {
@@ -23,6 +22,10 @@ const HomePage = () => {
         loading,
         refreshing,
         error,
+
+        connectionStatus,
+        subscribe,
+
         refresh,
         retry
     } = useLiveMatch(env.DEMO_MATCH_ID);
@@ -74,32 +77,52 @@ const HomePage = () => {
                     </p>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={refresh}
-                    disabled={refreshing}
-                    aria-label="Refresh match"
-                    className="flex items-center
-                        gap-2 border
-                        border-slate-200
-                        bg-white px-3 py-2
-                        text-sm font-medium
-                        text-slate-700"
-                >
-                    <RefreshCw
-                        size={16}
-                        className={
-                            refreshing
-                                ? "animate-spin"
-                                : ""
-                        }
+                <div className="flex flex-wrap
+                    items-center gap-2">
+
+                    <ConnectionStatus
+                        status={connectionStatus}
                     />
 
-                    {refreshing
-                        ? "Refreshing..."
-                        : "Refresh"}
-                </button>
+                    <button
+                        type="button"
+                        onClick={refresh}
+                        disabled={refreshing}
+                        aria-label="Refresh match"
+                        className="flex items-center
+                            gap-2 border
+                            border-slate-200
+                            bg-white px-3 py-2
+                            text-sm font-medium
+                            text-slate-700"
+                    >
+                        <RefreshCw
+                            size={16}
+                            className={
+                                refreshing
+                                    ? "animate-spin"
+                                    : ""
+                            }
+                        />
+
+                        {refreshing
+                            ? "Refreshing..."
+                            : "Refresh"}
+                    </button>
+                </div>
             </div>
+
+            {connectionStatus === "reconnecting" && (
+                <div className="border
+                    border-amber-200
+                    bg-amber-50 p-3
+                    text-sm text-amber-800">
+
+                    Live connection interrupted.
+                    Reconnecting automatically.
+                    Showing the last available score.
+                </div>
+            )}
 
             {error && (
                 <div
@@ -109,8 +132,8 @@ const HomePage = () => {
                         bg-amber-50 p-3
                         text-sm text-amber-800"
                 >
-                    Refresh failed. Showing the last
-                    available match data.
+                    Match synchronization failed.
+                    Showing the last available data.
                     {" "}
                     {error}
                 </div>
@@ -138,10 +161,12 @@ const HomePage = () => {
 
                     <PredictionPanel
                         match={match}
+                        subscribe={subscribe}
                     />
 
                     <LeaderboardPanel
                         matchId={match.matchId}
+                        subscribe={subscribe}
                     />
 
                     <AskPanel
@@ -150,6 +175,7 @@ const HomePage = () => {
 
                     <ChatPanel
                         matchId={match.matchId}
+                        subscribe={subscribe}
                     />
                 </aside>
             </div>
