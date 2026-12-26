@@ -1,89 +1,103 @@
 import {
+    Sparkles,
+    Clock3
+} from "lucide-react";
+
+import {
     getBallLabel,
     getBallClass
 } from "../../../utils/cricket.js";
 
+import {
+    getCommentary,
+    getCommentaryStatus
+} from "../../../utils/commentary.js";
+
 const BallItem = ({ ball }) => {
-    const fallbackText = () => {
-        const runs =
-            (ball.runs || 0) +
-            (ball.extraRuns || 0);
+    if (!ball) return null;
 
-        if (ball.isWicket) {
-            return `Wicket. ${runs} run(s) added.`;
-        }
+    const commentary =
+        getCommentary(ball);
 
-        if (ball.extraType === "wide") {
-            return `Wide. ${runs} extra run(s).`;
-        }
-
-        if (ball.extraType === "no-ball") {
-            return `No-ball. ${runs} total run(s).`;
-        }
-
-        if (ball.runs === 0) {
-            return "Dot ball. No run.";
-        }
-
-        if (ball.runs === 4) {
-            return "FOUR!";
-        }
-
-        if (ball.runs === 6) {
-            return "SIX!";
-        }
-
-        return `${ball.runs} run(s) scored.`;
-    };
+    const status =
+        getCommentaryStatus(ball);
 
     return (
-        <article className="flex items-start
-            gap-3 border-b border-slate-100
-            px-4 py-4 last:border-b-0">
+        <article className="flex min-w-0
+            gap-3 border-b
+            border-slate-100 py-4
+            last:border-b-0">
 
-            <div className="w-10 shrink-0
-                pt-1 text-xs font-semibold
-                text-slate-600">
+            <div className="w-12 shrink-0
+                text-center">
 
-                {ball.over}.{ball.ball}
+                <p className="mb-2 text-xs
+                    font-semibold
+                    text-slate-500">
+
+                    {ball.over}.{ball.ball}
+                </p>
+
+                <div
+                    className={`mx-auto flex
+                        h-9 w-9 items-center
+                        justify-center
+                        rounded-full
+                        text-sm font-bold
+                        ${getBallClass(ball)}`}
+                >
+                    {getBallLabel(ball)}
+                </div>
             </div>
-
-            <span className={`flex h-8 w-8
-                shrink-0 items-center
-                justify-center rounded-full
-                text-xs font-bold
-                ${getBallClass(ball)}`}>
-
-                {getBallLabel(ball)}
-            </span>
 
             <div className="min-w-0 flex-1">
 
-                <p className="text-xs font-medium
-                    text-slate-500">
+                <p className="text-sm
+                    font-semibold
+                    text-slate-900">
 
                     {ball.bowler} to {ball.batter}
                 </p>
 
-                <p className="mt-1 break-words
-                    text-sm leading-relaxed
-                    text-slate-800">
+                <p className="mt-1 text-sm
+                    leading-relaxed
+                    text-slate-700
+                    wrap-break-word">
 
-                    {ball.commentary || fallbackText()}
+                    {commentary}
                 </p>
 
                 <div className="mt-2 flex
-                    flex-wrap items-center gap-2">
+                    flex-wrap items-center
+                    gap-3">
 
                     <span className="text-xs
+                        font-semibold
                         text-slate-500">
 
-                        {ball.totalRuns}/{ball.totalWickets}
+                        {ball.totalRuns}/
+                        {ball.totalWickets}
                     </span>
 
-                    {!ball.commentary && (
-                        <span className="text-xs
-                            text-slate-400">
+                    {status === "ai" && (
+                        <span className="flex
+                            items-center gap-1
+                            text-[10px]
+                            text-green-700">
+
+                            <Sparkles size={12}/>
+
+                            AI commentary
+                        </span>
+                    )}
+
+                    {status === "pending" && (
+                        <span className="flex
+                            items-center gap-1
+                            text-[10px]
+                            text-slate-500">
+
+                            <Clock3 size={12}/>
 
                             Commentary pending
                         </span>

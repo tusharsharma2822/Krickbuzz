@@ -1,4 +1,4 @@
-import {
+﻿import {
     describe,
     it,
     expect,
@@ -28,6 +28,12 @@ vi.mock("../services/match.service.js", () => ({
     getMatches: vi.fn(),
     getMatchById: vi.fn(),
     getMatchBalls: vi.fn()
+}));
+
+
+vi.mock("../services/chat.service.js", () => ({
+    getChatMessages: vi.fn(async () => []),
+    sendChatMessage: vi.fn()
 }));
 
 const mockMatch = {
@@ -213,7 +219,7 @@ describe("Phase 17 - Live Cricket UI", () => {
         await waitForMatch();
 
         expect(
-            screen.getAllByText(/^●?\s*LIVE$/i)
+            screen.getAllByText(/^\u25CF?\s*LIVE$/i)
                 .length
         ).toBeGreaterThan(0);
     });
@@ -524,3 +530,4 @@ describe("Phase 17 - Live Cricket UI", () => {
         ).toBeInTheDocument();
     });
 });
+

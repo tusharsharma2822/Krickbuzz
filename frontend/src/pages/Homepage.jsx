@@ -22,10 +22,8 @@ const HomePage = () => {
         loading,
         refreshing,
         error,
-
         connectionStatus,
         subscribe,
-
         refresh,
         retry
     } = useLiveMatch(env.DEMO_MATCH_ID);
@@ -112,17 +110,19 @@ const HomePage = () => {
                 </div>
             </div>
 
-            {connectionStatus === "reconnecting" && (
-                <div className="border
-                    border-amber-200
-                    bg-amber-50 p-3
-                    text-sm text-amber-800">
+            {connectionStatus ===
+                "reconnecting" && (
+                    <div className="border
+                        border-amber-200
+                        bg-amber-50 p-3
+                        text-sm text-amber-800">
 
-                    Live connection interrupted.
-                    Reconnecting automatically.
-                    Showing the last available score.
-                </div>
-            )}
+                        Live connection interrupted.
+                        Reconnecting automatically.
+                        Showing the last available score.
+                    </div>
+                )
+            }
 
             {error && (
                 <div
@@ -177,6 +177,9 @@ const HomePage = () => {
                     <ChatPanel
                         matchId={match.matchId}
                         subscribe={subscribe}
+                        connectionStatus={
+                            connectionStatus
+                        }
                     />
                 </aside>
             </div>
