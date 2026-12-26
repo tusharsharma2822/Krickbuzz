@@ -1,219 +1,138 @@
 import { useEffect, useState } from "react";
-
-import {
-    Activity,
-    Radio,
-    Server,
-    RefreshCw,
-    CheckCircle2,
-    AlertCircle,
-    LoaderCircle
-} from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
 import { env } from "../config/env.js";
-import * as healthService from "../services/health.service.js";
+
+import * as matchService from "../services/match.service.js";
 import * as errorUtils from "../utils/error.js";
 
+import LoadingState from "../components/common/LoadingState.jsx";
+import ErrorState from "../components/common/ErrorState.jsx";
+
+import Scoreboard from "../features/scoreboard/components/Scoreboard.jsx";
+import CommentaryPanel from "../features/commentary/components/CommentaryPanel.jsx";
+import PredictionPanel from "../features/predictions/components/PredictionPanel.jsx";
+import LeaderboardPanel from "../features/leaderboard/components/LeaderBoardPanel.jsx";
+import ChatPanel from "../features/chat/components/ChatPanel.jsx";
+import AskPanel from "../features/ask/components/AskPanel.jsx";
+
 const HomePage = () => {
-    const [status, setStatus] = useState("loading");
+    const [match, setMatch] = useState(null);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [attempt, setAttempt] = useState(0);
+
+    const refreshMatch = () => {
+        setAttempt((previous) => previous + 1);
+    };
 
     useEffect(() => {
         const controller = new AbortController();
 
-        const verifyBackend = async () => {
-            setStatus("loading");
+        const fetchMatch = async () => {
+            setLoading(true);
             setError("");
 
             try {
-                const data = await healthService.checkHealth(
+                const data = await matchService.getMatch(
+                    env.DEMO_MATCH_ID,
                     controller.signal
                 );
 
                 if (controller.signal.aborted) return;
 
-                if (data.status !== "ok") {
-                    throw new Error("Invalid health response");
+                if (!data) {
+                    throw new Error("Match data unavailable");
                 }
 
-                setStatus("online");
+                setMatch(data);
             } catch (err) {
                 if (controller.signal.aborted) return;
 
-                setStatus("offline");
-                setError(errorUtils.getErrorMessage(err));
+                setError(
+                    errorUtils.getErrorMessage(err)
+                );
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
             }
         };
 
-        verifyBackend();
+        fetchMatch();
 
         return () => controller.abort();
     }, [attempt]);
 
     return (
-        <div className="min-h-screen bg-slate-50">
+        <div className="space-y-4">
 
-            <header className="bg-brand-900 text-white">
-                <div className="mx-auto flex max-w-6xl
-                    items-center justify-between px-4 py-5">
+            <div className="flex items-center
+                justify-between gap-3">
 
-                    <div className="flex items-center gap-3">
-                        <Activity size={30} />
+                <h2 className="text-xl font-bold">
+                    Live Cricket Scores
+                </h2>
 
-                        <div>
-                            <h1 className="text-xl font-bold">
-                                {env.APP_NAME}
-                            </h1>
+                <button
+                    onClick={refreshMatch}
+                    disabled={loading}
+                    className="flex items-center gap-2
+                        border border-slate-300
+                        bg-white px-3 py-2
+                        text-xs font-medium"
+                >
+                    <RefreshCw
+                        size={15}
+                        className={
+                            loading ? "animate-spin" : ""
+                        }
+                    />
 
-                            <p className="text-xs text-emerald-200">
-                                Every ball. Every moment.
-                            </p>
+                    Refresh
+                </button>
+            </div>
+
+            <div className="grid items-start gap-4
+                lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+
+                <div className="min-w-0 space-y-4">
+
+                    {loading ? (
+                        <div className="border
+                            border-slate-200 bg-white">
+
+                            <LoadingState
+                                message="Loading live match..."
+                            />
                         </div>
-                    </div>
+                    ) : error ? (
+                        <div className="border
+                            border-slate-200 bg-white">
 
-                    <Radio size={22} />
+                            <ErrorState
+                                message={error}
+                                onRetry={refreshMatch}
+                            />
+                        </div>
+                    ) : (
+                        <Scoreboard match={match} />
+                    )}
+
+                    <CommentaryPanel />
+
+                    <ChatPanel />
                 </div>
-            </header>
 
-            <main className="mx-auto max-w-6xl px-4 py-8">
+                <aside className="min-w-0 space-y-4">
 
-                <div className="mb-8">
-                    <p className="mb-2 text-sm font-semibold
-                        text-brand-600">
-                        PHASE 14
-                    </p>
+                    <PredictionPanel />
 
-                    <h2 className="text-3xl font-bold">
-                        Frontend initialized
-                    </h2>
+                    <LeaderboardPanel />
 
-                    <p className="mt-2 text-slate-500">
-                        Your live cricket experience starts here.
-                    </p>
-                </div>
-
-                <section className="grid gap-4 md:grid-cols-2">
-
-                    <div className="rounded-xl border
-                        border-slate-200 bg-white p-6 shadow-sm">
-
-                        <div className="flex items-center gap-3">
-                            <Server className="text-brand-600" />
-
-                            <h3 className="font-semibold">
-                                Backend Connectivity
-                            </h3>
-                        </div>
-
-                        <div
-                            className="mt-6"
-                            role="status"
-                            aria-live="polite"
-                        >
-                            {status === "loading" && (
-                                <div className="flex items-center
-                                    gap-2 text-slate-500">
-
-                                    <LoaderCircle
-                                        className="animate-spin"
-                                        size={20}
-                                    />
-
-                                    Connecting to backend...
-                                </div>
-                            )}
-
-                            {status === "online" && (
-                                <div className="flex items-center
-                                    gap-2 font-medium text-green-600">
-
-                                    <CheckCircle2 size={20} />
-
-                                    Backend Online
-                                </div>
-                            )}
-
-                            {status === "offline" && (
-                                <div className="flex items-center
-                                    gap-2 text-red-600">
-
-                                    <AlertCircle size={20} />
-
-                                    Backend Unavailable
-                                </div>
-                            )}
-                        </div>
-
-                        {error && (
-                            <p className="mt-3 text-sm text-red-500">
-                                {error}
-                            </p>
-                        )}
-
-                        <p className="mt-4 break-all text-xs
-                            text-slate-500">
-                            {env.API_BASE_URL}
-                        </p>
-
-                        <button
-                            onClick={() => setAttempt(
-                                previous => previous + 1
-                            )}
-                            disabled={status === "loading"}
-                            className="mt-5 flex items-center gap-2
-                                rounded-lg bg-brand-600 px-4 py-2
-                                text-sm font-medium text-white
-                                hover:bg-brand-700"
-                        >
-                            <RefreshCw size={16} />
-                            Check Again
-                        </button>
-
-                    </div>
-
-                    <div className="rounded-xl border
-                        border-slate-200 bg-white p-6 shadow-sm">
-
-                        <div className="flex items-center gap-3">
-                            <Radio className="text-brand-600" />
-
-                            <h3 className="font-semibold">
-                                Live Match Configuration
-                            </h3>
-                        </div>
-
-                        <div className="mt-6 space-y-4">
-
-                            <div>
-                                <p className="text-xs text-slate-500">
-                                    Demo Match ID
-                                </p>
-
-                                <p className="font-medium">
-                                    {env.DEMO_MATCH_ID}
-                                </p>
-                            </div>
-
-                            <div>
-                                <p className="text-xs text-slate-500">
-                                    WebSocket Endpoint
-                                </p>
-
-                                <p className="break-all text-sm">
-                                    {env.WS_BASE_URL}
-                                </p>
-                            </div>
-
-                            <p className="text-xs text-slate-500">
-                                Live WebSocket integration
-                                is scheduled for Phase 18.
-                            </p>
-                        </div>
-
-                    </div>
-                </section>
-            </main>
+                    <AskPanel />
+                </aside>
+            </div>
         </div>
     );
 };

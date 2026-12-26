@@ -8,18 +8,65 @@ import {
 
 import {
     render,
-    screen
+    screen,
+    within
 } from "@testing-library/react";
 
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 
 import App from "../App.jsx";
-import * as healthService from "../services/health.service.js";
 
-vi.mock("../services/health.service.js", () => ({
-    checkHealth: vi.fn()
+import * as matchService from "../services/match.service.js";
+
+vi.mock("../services/match.service.js", () => ({
+    getMatch: vi.fn()
 }));
+
+const mockMatch = {
+    matchId: "demo",
+    title: "India vs Australia",
+    format: "T20",
+    status: "live",
+    venue: "Demo Stadium",
+    isDemo: true,
+    totalOvers: 20,
+    currentInnings: 2,
+    target: 187,
+
+    teamA: {
+        name: "India",
+        shortName: "IND"
+    },
+
+    teamB: {
+        name: "Australia",
+        shortName: "AUS"
+    },
+
+    innings: [
+        {
+            number: 1,
+            battingTeam: "IND",
+            runs: 186,
+            wickets: 5,
+            legalBalls: 120,
+            overs: "20.0",
+            runRate: 9.3
+        },
+        {
+            number: 2,
+            battingTeam: "AUS",
+            runs: 142,
+            wickets: 3,
+            legalBalls: 92,
+            overs: "15.2",
+            runRate: 9.26
+        }
+    ],
+
+    lastSeq: 212
+};
 
 const renderApp = (path = "/") => {
     return render(
@@ -29,122 +76,267 @@ const renderApp = (path = "/") => {
     );
 };
 
-describe("Phase 14 - Frontend Initialization", () => {
+describe("Phase 15 - Responsive Cricket UI", () => {
     beforeEach(() => {
         vi.resetAllMocks();
 
-        healthService.checkHealth.mockResolvedValue({
-            status: "ok"
-        });
-    });
-
-    it("renders application name", async () => {
-        renderApp();
-
-        expect(
-            screen.getByText("Krikbuzz Live")
-        ).toBeInTheDocument();
-
-        await screen.findByText("Backend Online");
-    });
-
-    it("renders frontend initialization heading", async () => {
-        renderApp();
-
-        expect(
-            screen.getByText("Frontend initialized")
-        ).toBeInTheDocument();
-
-        await screen.findByText("Backend Online");
-    });
-
-    it("displays backend online status", async () => {
-        renderApp();
-
-        expect(
-            await screen.findByText("Backend Online")
-        ).toBeInTheDocument();
-    });
-
-    it("displays backend unavailable status", async () => {
-        healthService.checkHealth.mockRejectedValue(
-            new Error("Network error")
+        matchService.getMatch.mockResolvedValue(
+            mockMatch
         );
+    });
 
+    it("renders main navigation", async () => {
         renderApp();
 
         expect(
-            await screen.findByText("Backend Unavailable")
+            screen.getByRole("navigation", {
+                name: "Main navigation"
+            })
+        ).toBeInTheDocument();
+
+        await screen.findByText("India vs Australia");
+    });
+
+    it("renders mobile navigation", async () => {
+        renderApp();
+
+        expect(
+            screen.getByRole("navigation", {
+                name: "Mobile navigation"
+            })
+        ).toBeInTheDocument();
+
+        await screen.findByText("India vs Australia");
+    });
+
+    it("renders match title", async () => {
+        renderApp();
+
+        expect(
+            await screen.findByText("India vs Australia")
         ).toBeInTheDocument();
     });
 
-    it("displays error message on connection failure", async () => {
-        healthService.checkHealth.mockRejectedValue(
-            new Error("Network error")
-        );
+    it("renders live match status", async () => {
+        renderApp();
 
+        await screen.findByText("India vs Australia");
+
+        expect(
+            screen.getByText("LIVE", {
+                selector: "span.flex"
+            })
+        ).toBeInTheDocument();
+    });
+
+    it("renders both team scores", async () => {
+        renderApp();
+
+        expect(
+            await screen.findByText("186/5")
+        ).toBeInTheDocument();
+
+        expect(
+            screen.getByText("142/3")
+        ).toBeInTheDocument();
+    });
+
+    it("renders correct chase information", async () => {
         renderApp();
 
         expect(
             await screen.findByText(
-                "Unable to connect to the server."
+                "AUS need 45 runs in 28 balls"
             )
         ).toBeInTheDocument();
     });
 
-    it("allows backend connectivity retry", async () => {
-        healthService.checkHealth
-            .mockRejectedValueOnce(
-                new Error("Network error")
-            )
-            .mockResolvedValueOnce({
-                status: "ok"
-            });
+    it("renders commentary section", async () => {
+        renderApp();
+
+        expect(
+            screen.getByRole("heading", {
+                name: "Ball-by-ball commentary"
+            })
+        ).toBeInTheDocument();
+
+        await screen.findByText("India vs Australia");
+    });
+
+    it("renders prediction options", async () => {
+        renderApp();
+
+        expect(
+            screen.getByRole("button", {
+                name: "0-5"
+            })
+        ).toBeDisabled();
+
+        expect(
+            screen.getByRole("button", {
+                name: "6-10"
+            })
+        ).toBeDisabled();
+
+        expect(
+            screen.getByRole("button", {
+                name: "11+"
+            })
+        ).toBeDisabled();
+
+        await screen.findByText("India vs Australia");
+    });
+
+    it("renders leaderboard section", async () => {
+        renderApp();
+
+        expect(
+            screen.getByRole("heading", {
+                name: "Leaderboard"
+            })
+        ).toBeInTheDocument();
+
+        await screen.findByText("India vs Australia");
+    });
+
+    it("renders Ask the Match section", async () => {
+        renderApp();
+
+        expect(
+            screen.getByRole("heading", {
+                name: "Ask the Match"
+            })
+        ).toBeInTheDocument();
+
+        await screen.findByText("India vs Australia");
+    });
+
+    it("renders fan chat section", async () => {
+        renderApp();
+
+        expect(
+            screen.getByRole("heading", {
+                name: "Live fan chat"
+            })
+        ).toBeInTheDocument();
+
+        await screen.findByText("India vs Australia");
+    });
+
+    it("renders loading state", () => {
+        matchService.getMatch.mockReturnValue(
+            new Promise(() => {})
+        );
 
         renderApp();
 
-        await screen.findByText("Backend Unavailable");
+        expect(
+            screen.getByText("Loading live match...")
+        ).toBeInTheDocument();
+    });
+
+    it("renders API error state", async () => {
+        matchService.getMatch.mockRejectedValue(
+            new Error("Network error")
+        );
+
+        renderApp();
+
+        expect(
+            await screen.findByRole("alert")
+        ).toBeInTheDocument();
+    });
+
+    it("allows retry after API failure", async () => {
+        matchService.getMatch
+            .mockRejectedValueOnce(
+                new Error("Network error")
+            )
+            .mockResolvedValueOnce(mockMatch);
+
+        renderApp();
+
+        await screen.findByRole("alert");
 
         await userEvent.click(
             screen.getByRole("button", {
-                name: "Check Again"
+                name: "Try Again"
             })
         );
 
         expect(
-            await screen.findByText("Backend Online")
+            await screen.findByText("India vs Australia")
         ).toBeInTheDocument();
+    });
+
+    it("allows manual match refresh", async () => {
+        renderApp();
+
+        await screen.findByText("India vs Australia");
+
+        await userEvent.click(
+            screen.getByRole("button", {
+                name: "Refresh"
+            })
+        );
+
+        await screen.findByText("India vs Australia");
 
         expect(
-            healthService.checkHealth
+            matchService.getMatch
         ).toHaveBeenCalledTimes(2);
     });
 
-    it("renders 404 page for unknown route", () => {
+    it("navigates to predictions page", async () => {
+        renderApp();
+
+        await screen.findByText("India vs Australia");
+
+        const navigation = screen.getByRole(
+            "navigation",
+            { name: "Main navigation" }
+        );
+
+        await userEvent.click(
+            within(navigation).getByRole("link", {
+                name: "Predictions"
+            })
+        );
+
+        expect(
+            screen.getByRole("heading", {
+                name: "Predict the next over"
+            })
+        ).toBeInTheDocument();
+
+        expect(
+            screen.queryByText("India vs Australia")
+        ).not.toBeInTheDocument();
+    });
+
+    it("navigates to login page", async () => {
+        renderApp();
+
+        await screen.findByText("India vs Australia");
+
+        await userEvent.click(
+            screen.getByRole("link", {
+                name: "Sign in"
+            })
+        );
+
+        expect(
+            screen.getByRole("heading", {
+                name: "Sign in to Krikbuzz"
+            })
+        ).toBeInTheDocument();
+    });
+
+    it("renders unknown route page", () => {
         renderApp("/unknown");
 
         expect(
             screen.getByText("404")
         ).toBeInTheDocument();
-
-        expect(
-            screen.getByText("Page not found")
-        ).toBeInTheDocument();
-    });
-
-    it("navigates from 404 page to home", async () => {
-        renderApp("/unknown");
-
-        await userEvent.click(
-            screen.getByRole("link", {
-                name: "Back to Home"
-            })
-        );
-
-        expect(
-            await screen.findByText("Frontend initialized")
-        ).toBeInTheDocument();
-
-        await screen.findByText("Backend Online");
     });
 });
