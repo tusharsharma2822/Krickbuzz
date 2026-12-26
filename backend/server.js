@@ -68,54 +68,21 @@ const startServer = async () => {
 
         await pubsubService.initializePubSub();
 
-        server.listen(env.PORT, () => {
+        server.listen(env.PORT, "0.0.0.0", () => {
+            console.log(`Server running on port ${env.PORT}`);
 
-            console.log(
-
-                `Server running on port ${env.PORT}`
-            );
-
-            console.log(
-
-                `Instance: ${cluster.INSTANCE_ID}`
-            );
-
-            console.log(
-
-                `Environment: ${env.NODE_ENV}`
-            );
-
-            if (cluster.ENABLE_BACKGROUND_WORKERS) {
-
-                console.log(
-
-                    "Background workers: ENABLED"
-                );
-
+            if (clusterConfig.CLUSTER_CONFIG.ENABLE_BACKGROUND_WORKERS) {
                 simulatorWorker.startSimulator(
-
                     env.DEMO_MATCH_ID,
-
                     env.BALL_INTERVAL_MS
                 );
 
-                predictionRecoveryWorker
-                    .startPredictionRecovery(
+                predictionRecoveryWorker.startPredictionRecovery(
+                    env.DEMO_MATCH_ID
+                );
 
-                        env.DEMO_MATCH_ID
-                    );
-
-                commentaryWorker
-                    .startCommentaryWorker(
-
-                        env.DEMO_MATCH_ID
-                    );
-
-            } else {
-
-                console.log(
-
-                    "Background workers: DISABLED"
+                commentaryWorker.startCommentaryWorker(
+                    env.DEMO_MATCH_ID
                 );
             }
         });
