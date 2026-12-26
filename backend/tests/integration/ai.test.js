@@ -325,28 +325,25 @@ describe("Phase 10 - AI Integration", () => {
         );
     });
 
-    it("should handle AI failure gracefully", async () => {
+    it("should answer factual questions even when AI is unavailable", async () => {
 
         aiService.generateJSON.mockRejectedValue(
-
             new Error("Gemini unavailable")
         );
 
         const res = await request(app)
-
             .post(BASE_URL)
-
             .send({
-
                 question: "What is the score?"
             });
 
         expect(res.status).toBe(200);
 
-        expect(res.body.answer).toContain(
+        expect(res.body.answer).toContain("6/0");
 
-            "don't have enough match data"
-        );
+        expect(
+            aiService.generateJSON
+        ).not.toHaveBeenCalled();
     });
 
     it("should reject unknown matches", async () => {
@@ -376,4 +373,76 @@ describe("Phase 10 - AI Integration", () => {
 
         expect(res.status).toBe(400);
     });
+
+    it("should answer current run rate without Gemini", async () => {
+
+    const res = await request(app)
+        .post(BASE_URL)
+        .send({
+            question: "What is the current run rate?"
+        });
+
+    expect(res.status).toBe(200);
+    expect(res.body.answer).toContain("36.00");
+
+    expect(
+        aiService.generateJSON
+    ).not.toHaveBeenCalled();
+});
+
+it("should answer wickets without Gemini", async () => {
+
+    const res = await request(app)
+        .post(BASE_URL)
+        .send({
+            question: "How many wickets have fallen?"
+        });
+
+    expect(res.status).toBe(200);
+    expect(res.body.answer).toContain("0 wicket");
+
+    expect(
+        aiService.generateJSON
+    ).not.toHaveBeenCalled();
+});
+
+it("should refuse unsupported questions when Gemini fails", async () => {
+
+    aiService.generateJSON.mockRejectedValue(
+        new Error("Gemini unavailable")
+    );
+
+    const res = await request(app)
+        .post(BASE_URL)
+        .send({
+            question: "What is the weather in London?"
+        });
+
+    expect(res.status).toBe(200);
+
+    expect(res.body.answer).toContain(
+        "don't have enough match data"
+    );
+});
+
+it("should use AI for unmatched natural language questions", async () => {
+
+    aiService.generateJSON.mockResolvedValue({
+        intent: "SCORE",
+        player: null
+    });
+
+    const res = await request(app)
+        .post(BASE_URL)
+        .send({
+            question: "Tell me how the batting side is doing."
+        });
+
+    expect(res.status).toBe(200);
+    expect(res.body.answer).toContain("6/0");
+
+    expect(
+        aiService.generateJSON
+    ).toHaveBeenCalledTimes(1);
+});
 });

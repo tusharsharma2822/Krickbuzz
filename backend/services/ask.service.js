@@ -3,6 +3,7 @@ import { z } from "zod";
 import * as aiService from "./ai.service.js";
 import * as matchStatsService from "./matchStats.service.js";
 import * as aiConfig from "../config/ai.js";
+import { detectLocalIntent } from "./askIntent.service.js";
 
 const INTENTS = [
 
@@ -200,10 +201,32 @@ export const buildAnswer = (classification, stats) => {
 
 export const askMatch = async (matchId, question) => {
 
-    const stats = await matchStatsService.getMatchStats(
+    const stats =
+        await matchStatsService.getMatchStats(
+            matchId
+        );
 
-        matchId
-    );
+    // STEP 1: Local deterministic classification
+
+    const localClassification =
+        detectLocalIntent(question, stats);
+
+    if (localClassification) {
+
+        console.log(
+            "[ASK LOCAL INTENT]",
+            localClassification.intent
+        );
+
+        return {
+            answer: buildAnswer(
+                localClassification,
+                stats
+            )
+        };
+    }
+
+    // STEP 2: AI classification for other questions
 
     const prompt = `
 You classify questions about a live cricket match.
@@ -230,15 +253,17 @@ future predictions, weather, external information,
 other matches or unsupported questions as supported.
 
 Available players:
-${JSON.stringify(
 
+${JSON.stringify(
     stats.battingStats.map(player => player._id)
 )}
 
 Question:
+
 ${JSON.stringify(question)}
 
 Return only JSON:
+
 {"intent": "SCORE", "player": null}
 
 For PLAYER_RUNS, provide the requested player's name.
@@ -247,31 +272,32 @@ For other intents, player must be null.
 
     try {
 
-        const aiResponse = await aiService.generateJSON(prompt);
+        const aiResponse =
+            await aiService.generateJSON(prompt);
 
-        console.log("[ASK QUESTION]", question);
+        const classification =
+            intentSchema.parse(aiResponse);
 
-        console.log("[AI CLASSIFICATION]", aiResponse);
+        console.log(
+            "[ASK AI INTENT]",
+            classification.intent
+        );
 
-        const classification = intentSchema.parse(aiResponse);
-
-        const answer = buildAnswer(classification, stats);
-
-        console.log("[GENERATED ANSWER]", answer);
-
-        return { answer };
+        return {
+            answer: buildAnswer(
+                classification,
+                stats
+            )
+        };
 
     } catch (error) {
 
         console.error(
-
-            "Ask the Match AI failed:",
-
+            "[ASK AI FAILURE]",
             error.message
         );
 
         return {
-
             answer: unsupportedAnswer()
         };
     }
